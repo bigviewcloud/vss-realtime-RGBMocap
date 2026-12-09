@@ -1,4 +1,4 @@
-# vss-realtime-RGBMocap
+# BigView VSS Real-Time RGB MoCap and 3D Integration Demo
 
 [简体中文](README.md) · **English**
 

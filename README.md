@@ -1,4 +1,4 @@
-# vss-realtime-RGBMocap
+# 大视景 VSS 实时 RGB MoCap 与三维联动 Demo
 
 **简体中文** · [English](README.en.md)
 
