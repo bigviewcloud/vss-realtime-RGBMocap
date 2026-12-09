@@ -1,8 +1,8 @@
-import { Color, DirectionalLight, HemisphereLight, Scene, Vector3, WebGLRenderer } from 'three'
+import { Color, DirectionalLight, HemisphereLight, MathUtils, Scene, Vector3, WebGLRenderer } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { LiveCharacter } from './character.mjs'
-import { imagePoint, sampleCamera, sampleViews } from './sample-layout.mjs'
+import { imagePoint, sampleCamera, sampleEntrance, sampleViews } from './sample-layout.mjs'
 
 let worldPromise
 const heightOptions = [1.68, 1.76, 1.72]
@@ -81,9 +81,73 @@ function relativePose ({ floor, joints }, rightX = 1, rightZ = 0) {
   })
 }
 
-export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, onBackgroundRenderer, previewWidth }) {
-  const view = sampleViews.find(item => item.name === device.name)
+function createSamplePtz (camera) {
+  const position = { ...sampleEntrance.presets.A }
+  const target = { ...position }
+  const directions = {
+    8: ['pan', -42], 2: ['pan', 42], 1: ['tilt', -32], 4: ['tilt', 32], 32: ['zoom', 1.5], 16: ['zoom', -1.5]
+  }
+  const wrap = angle => (angle % 360 + 360) % 360
+  const approach = (value, goal, step) => value + MathUtils.clamp(goal - value, -step, step)
+  let pressed
+  let updatedAt = performance.now()
+
+  function update () {
+    const at = performance.now()
+    const seconds = Math.min(0.1, (at - updatedAt) / 1000)
+    updatedAt = at
+    if (pressed) {
+      const [axis, speed] = pressed
+      target[axis] += speed * seconds
+    }
+    target.pan = wrap(target.pan)
+    target.tilt = MathUtils.clamp(target.tilt, 1, 85)
+    target.zoom = MathUtils.clamp(target.zoom, 1, 4)
+    const turn = wrap(target.pan - position.pan + 180) - 180
+    position.pan = wrap(approach(position.pan, position.pan + turn, 120 * seconds))
+    position.tilt = approach(position.tilt, target.tilt, 85 * seconds)
+    position.zoom = approach(position.zoom, target.zoom, 4 * seconds)
+  }
+
+  return {
+    async read () {
+      update()
+      return { ReturnValue: [position.pan, position.tilt, position.zoom].join(' ') }
+    },
+    async move (angles) {
+      update()
+      const [pan, tilt, zoom] = angles.trim().split(/\s+/).map(Number)
+      Object.assign(target, { pan, tilt, zoom })
+    },
+    async start (code) {
+      update()
+      pressed = directions[code]
+    },
+    async stop () {
+      update()
+      pressed = null
+      Object.assign(target, position)
+    },
+    apply () {
+      update()
+      const pan = MathUtils.degToRad(position.pan)
+      const tilt = MathUtils.degToRad(position.tilt)
+      const { x, y, z } = camera.position
+      camera.lookAt(x + Math.sin(pan) * Math.cos(tilt), y - Math.sin(tilt), z - Math.cos(pan) * Math.cos(tilt))
+      camera.updateMatrixWorld()
+      if (camera.zoom !== position.zoom) {
+        camera.zoom = position.zoom
+        camera.updateProjectionMatrix()
+      }
+      return { ...position }
+    }
+  }
+}
+
+export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, onBackgroundRenderer, onPtzReady, previewWidth }) {
+  const view = device.id === sampleEntrance.code ? sampleEntrance : sampleViews.find(item => item.name === device.name)
   const camera = sampleCamera(view)
+  const ptz = view === sampleEntrance ? createSamplePtz(camera) : null
   const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize()
   const width = Math.min(previewWidth || view.width, view.width)
   const height = Math.round(width * view.height / view.width)
@@ -94,6 +158,7 @@ export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, 
   let frame
   let closed = false
   let last = -Infinity
+  let reportPtz = onPtzReady
   function draw (timestamp = performance.now()) {
     if (!world || closed || timestamp - last < 64) return
     last = timestamp
@@ -103,6 +168,8 @@ export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, 
       actor.update({ floor: pose.floor, joints: relativePose(pose) }, 0.1)
       return pose
     })
+    const angles = ptz?.apply()
+    if (angles) right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize()
     const surface = world.renderer.domElement
     if (surface.width !== width || surface.height !== height) world.renderer.setSize(width, height, false)
     world.renderer.render(world.scene, camera)
@@ -111,7 +178,7 @@ export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, 
     ctx.fillStyle = '#12252d'
     ctx.fillRect(10, 9, 92, 24)
     ctx.fillStyle = '#bdf2df'
-    ctx.fillText('示例画面  ' + view.code, 18, 26)
+    ctx.fillText(ptz ? '示例球机' : '示例画面  ' + view.code, 18, 26)
     const landmarks = []
     const worldLandmarks = []
     for (const pose of poses) {
@@ -123,8 +190,12 @@ export function openSampleCamera (canvas, device, { onFrame, onStatus, onError, 
       landmarks.push(projected)
       worldLandmarks.push(relativePose(pose, right.x, right.z))
     }
-    onFrame(timestamp, view.width, view.height, { type: 'result',
-      timestampMs: timestamp, landmarks, worldLandmarks, inferenceMs: null, analysisMode: 'sample' })
+    onFrame(timestamp, view.width, view.height, { type: 'result', timestampMs: timestamp,
+      landmarks, worldLandmarks, inferenceMs: null, analysisMode: 'sample', angles })
+    if (ptz && reportPtz) {
+      reportPtz(ptz)
+      reportPtz = null
+    }
   }
   function animate (timestamp) {
     draw(timestamp)

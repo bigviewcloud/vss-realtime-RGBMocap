@@ -16,6 +16,38 @@ export const sampleViews = [
     eye: [8.5, 4.2, -1], aim: [3.6, 0.5, 0.5], corners: [[1.5, -1.65], [5.8, -1.65], [5.8, 1.9], [1.5, 1.9]] }
 ]
 
+const entranceEye = [-5.9, 3.4, 3.85]
+const degrees = 180 / Math.PI
+
+function entranceAim ({ x, z }, zoom) {
+  const [cameraX, cameraY, cameraZ] = entranceEye
+  const east = x - cameraX
+  const north = cameraZ - z
+  return {
+    pan: (Math.atan2(east, north) * degrees + 360) % 360,
+    tilt: Math.atan2(cameraY - 1.25, Math.hypot(east, north)) * degrees,
+    zoom
+  }
+}
+
+export const sampleEntrance = {
+  code: 'PTZ',
+  name: '入口球机',
+  eye: entranceEye,
+  aim: [1.9, 1.25, 1.15],
+  width: 960,
+  height: 540,
+  presets: {
+    A: entranceAim({ x: 1.9, z: 1.15 }, 1.6),
+    B: entranceAim({ x: 4.25, z: -0.85 }, 1.9),
+    C: entranceAim({ x: -3.7, z: 2.1 }, 1.05),
+    D: entranceAim({ x: 4.3, z: 1.1 }, 2.15)
+  },
+  calibration: [
+    { x: -5, z: -2.8 }, { x: 6.4, z: -2.8 }, { x: 6.4, z: 3.25 }, { x: -5, z: 3.25 }
+  ].map(floor => ({ floor, ...entranceAim(floor, 1) }))
+}
+
 export function sampleCamera (view) {
   const camera = new PerspectiveCamera(55, view.width / view.height, 0.1, 60)
   camera.position.set(...view.eye)

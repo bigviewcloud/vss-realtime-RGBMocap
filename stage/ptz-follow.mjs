@@ -1,8 +1,10 @@
 import settings from './settings.mjs'
 import { listCameras, openCamera } from './camera.mjs'
 import { fitGround, groundFromPlanImage, projectGround } from './calibration.mjs'
+import { sampleEntrance } from './sample-layout.mjs'
 
 const element = id => document.getElementById(`follow-${id}`)
+const sampleMode = settings.mode === 'sample'
 const video = element('video')
 const toggle = element('toggle')
 const mode = element('mode')
@@ -56,7 +58,7 @@ let following
 let busy = false
 let manualPress
 let pickedPoint
-let samples = []
+let samples = sampleMode ? [...sampleEntrance.calibration] : []
 let calibration
 let mapBounds = planBoundsFor([])
 let planReady = false
@@ -73,13 +75,19 @@ function videoStatus (label, state, message = '') {
   element('video-message').hidden = !message
 }
 
+function showAngles ({ pan, tilt, zoom }) {
+  setText('angles', `水平 ${pan.toFixed(1)}° · 俯仰 ${tilt.toFixed(1)}° · 变焦 ${zoom.toFixed(1)}×`)
+}
+
 async function readPosition (ptz) {
   const result = await ptz.read()
   for (const value of [result?.ReturnValue, result?.Message]) {
     if (typeof value !== 'string') continue
     const angles = value.trim().split(/\s+/).map(Number)
     if (angles.length === 3 && angles.every(Number.isFinite) && angles[2] > 0) {
-      return { pan: normalizePan(angles[0]), tilt: angles[1], zoom: angles[2] }
+      const position = { pan: normalizePan(angles[0]), tilt: angles[1], zoom: angles[2] }
+      showAngles(position)
+      return position
     }
   }
   throw new Error('球机未返回有效的云台角度')
@@ -103,15 +111,10 @@ function planPoint ({ x, z }, bounds = mapBounds) {
 }
 
 async function renderOfficePlan () {
-  // 复用多机位预览的模型下载地址，包括其缓存版本。
-  const [three, { GLTFLoader }, response] = await Promise.all([
-    import('three'), import('three/addons/loaders/GLTFLoader.js'), fetch('/?mode=multi', { signal: lookup.signal })
+  const [three, { GLTFLoader }] = await Promise.all([
+    import('three'), import('three/addons/loaders/GLTFLoader.js')
   ])
-  if (!response.ok) throw new Error('读取办公室模型地址失败')
-  const entry = new DOMParser().parseFromString(await response.text(), 'text/html')
-  const modelUrl = entry.getElementById('office-model-download')?.getAttribute('href')
-  if (!modelUrl) throw new Error('办公室模型地址缺失')
-  const { scene: office } = await new GLTFLoader().loadAsync(modelUrl)
+  const { scene: office } = await new GLTFLoader().loadAsync('/office-plan.glb')
   lookup.signal.throwIfAborted()
   const upperWalls = office.getObjectByName('Walls_Upper')
   if (upperWalls) upperWalls.visible = false
@@ -162,7 +165,7 @@ function fitCalibration () {
       }))
       if (fit.maxError > 0.4) throw new Error('标定角度偏差较大，请检查对应点')
       calibration = { ...fit, bounds }
-      hint = `已标定 · ${samples.length} 个点`
+      hint = `${sampleMode ? '示例标定' : '已标定'} · ${samples.length} 个点`
     } catch (error) {
       calibration = null
       hint = `${error.message}`
@@ -186,9 +189,9 @@ function loadCalibration () {
     if (saved?.device === camera.id && Array.isArray(saved.samples)) {
       samples = saved.samples.filter(sample => [sample?.pan, sample?.tilt, sample?.floor?.x, sample?.floor?.z]
         .every(Number.isFinite) && sample.tilt >= 1 && sample.tilt <= 89).slice(0, 12)
-      fitCalibration()
     }
   } catch {}
+  fitCalibration()
 }
 function aimAt (floor, zoom) {
   if (!floor || !calibration) return null
@@ -585,11 +588,12 @@ listCameras(lookup.signal).then(cameras => {
   closeCamera = openCamera(video, camera, {
     onStatus: message => videoStatus('连接中', 'pending', message),
     onBackgroundRenderer: draw => { drawVideo = draw },
-    onFrame (at) {
+    onFrame (at, width, height, sample) {
       const resumed = at - lastVideoAt > 1000
       lastVideoAt = at
+      if (sample?.angles) showAngles(sample.angles)
       if (resumed) {
-        videoStatus('实时', 'live')
+        videoStatus(sampleMode ? '示例球机' : '实时', 'live')
         refreshControls()
       }
     },

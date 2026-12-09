@@ -62,7 +62,9 @@ function openVssSession () {
 
 export async function listCameras (signal) {
   signal.throwIfAborted()
-  if (settings.mode === 'sample') return new Map(settings.cameras.map(camera => [camera.code, { ...camera, id: camera.code }]))
+  if (settings.mode === 'sample') {
+    return new Map([...settings.cameras, settings.entrance].map(({ code, name }) => [code, { id: code, name }]))
+  }
   sdkLoading ??= loadSdk().catch(error => { sdkLoading = null; throw error })
   await sdkLoading
   signal.throwIfAborted()

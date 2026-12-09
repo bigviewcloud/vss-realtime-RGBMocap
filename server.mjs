@@ -3,7 +3,7 @@ import { access, readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { basename, extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { sampleViews } from './sample-layout.mjs'
+import { sampleEntrance, sampleViews } from './sample-layout.mjs'
 
 const root = fileURLToPath(new URL('./', import.meta.url))
 const port = Number(process.env.MOCAP_PORT || 7790)
@@ -24,8 +24,15 @@ async function settings () {
     if (error.code === 'ENOENT' && !process.env.VSS_CONFIG) return null
     throw error
   })
-  if (!file) return { mode: 'sample', defaultCamera: sampleViews[0].name,
-    cameras: sampleViews.map(({ code, name }) => ({ code, name })) }
+  if (!file) {
+    const { code, name, presets } = sampleEntrance
+    return {
+      mode: 'sample',
+      defaultCamera: sampleViews[0].name,
+      cameras: sampleViews.map(({ code: id, name: label }) => ({ code: id, name: label })),
+      entrance: { code, name, presets }
+    }
+  }
 
   const { mediaServer, sourceGuid, defaultCamera, cameras = [], entrance } = JSON.parse(file)
   const address = new URL(mediaServer)
