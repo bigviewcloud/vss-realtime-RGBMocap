@@ -1,0 +1,6 @@
+node_modules/
+models/
+vss-sdk/
+vss.config.json
+.env*
+*.log

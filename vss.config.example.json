@@ -1,0 +1,18 @@
+{
+  "mediaServer": "https://vss.example.com",
+  "sourceGuid": "00000000-0000-0000-0000-000000000000",
+  "defaultCamera": "办公区 A",
+  "cameras": [
+    { "code": "A", "name": "办公区 A" },
+    { "code": "B", "name": "工位区 B" },
+    { "code": "C", "name": "门厅 C" },
+    { "code": "D", "name": "细节 D" }
+  ],
+  "entrance": {
+    "name": "入口球机",
+    "presets": {
+      "A": { "pan": 45, "tilt": 20, "zoom": 1 },
+      "B": { "pan": 70, "tilt": 22, "zoom": 1 }
+    }
+  }
+}

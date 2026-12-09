@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>实时角色预览</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/stage.css">
+    <script type="importmap">
+      { "imports": { "three": "/three/three.module.js", "three/addons/": "/addons/" } }
+    </script>
+    <script type="module" src="/stage.mjs"></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-header">
+        <h1 id="stage-title">实时角色预览</h1>
+        <div class="view-controls">
+          <a id="scene-mode-link" class="button" href="/stage/?mode=multi">多机位预览</a>
+          <label id="foot-point-option" class="button foot-point-switch" hidden>
+            <input id="require-foot-points" type="checkbox" role="switch" checked>
+            要求有效脚点
+          </label>
+          <button id="multi-toggle" class="button" type="button" hidden disabled>开始多机位检测</button>
+          <a id="ptz-link" class="button" href="/ptz-follow.html" hidden target="_blank" rel="noopener">入口球机追踪 ↗</a>
+          <button id="open-calibration" class="button" type="button" disabled>位置标定</button>
+          <a id="office-model-download" class="button" href="/office-plan.glb" download>下载办公室 GLB</a>
+          <a id="demo-link" class="button" target="_blank" rel="noopener">打开动捕 Demo ↗</a>
+        </div>
+      </header>
+      <div class="layout">
+        <section id="viewport" class="viewport" aria-label="办公室三维场景">
+          <div class="view-header">
+            <span>办公室平面图</span>
+            <div class="view-controls">
+              <button id="focus-avatar" class="button" type="button" disabled>聚焦角色</button>
+              <button id="reset-view" class="button" type="button">复位视角</button>
+            </div>
+          </div>
+          <div id="avatar-labels" class="avatar-labels" aria-hidden="true"></div>
+          <div id="scene-message" class="scene-message" role="status">正在加载场景和角色</div>
+        </section>
+        <aside class="panel scene-panel">
+          <div class="panel-header">
+            <h2>实时动捕</h2>
+            <span id="connection" class="status" role="status">等待骨骼</span>
+          </div>
+          <dl class="details">
+            <div><dt>摄像头</dt><dd id="source">—</dd></div>
+            <div><dt>定位方式</dt><dd id="position-mode">—</dd></div>
+            <div><dt>场景人数</dt><dd id="people-count">0</dd></div>
+            <div><dt>接收帧率</dt><dd id="rate">—</dd></div>
+            <div><dt>已驱动帧</dt><dd id="applied">0</dd></div>
+          </dl>
+          <div class="panel-controls">
+            <ul id="people" class="people" aria-label="场景人员" hidden></ul>
+            <p id="hint">在同一浏览器的动捕 Demo 中点击「开始检测」。</p>
+          </div>
+        </aside>
+      </div>
+      <section id="multi-camera-section" class="multi-cameras" aria-labelledby="multi-heading" hidden>
+        <h2 id="multi-heading">监控画面</h2>
+        <p id="multi-error" role="status" hidden></p>
+        <div id="multi-camera-grid" class="multi-camera-grid"></div>
+      </section>
+    </main>
+    <template id="multi-camera-card">
+      <article class="panel multi-camera">
+        <header class="panel-header">
+          <h3></h3>
+          <span class="status">待连接</span>
+        </header>
+        <div class="multi-video-frame">
+          <canvas class="multi-video" width="480" height="360"></canvas>
+          <canvas class="multi-video-skeleton" width="480" height="360" aria-hidden="true"></canvas>
+        </div>
+        <footer class="panel-controls">
+          <span class="multi-stats">等待推理</span>
+          <span class="multi-profile">待标定</span>
+          <button class="button" type="button" disabled>位置标定</button>
+        </footer>
+      </article>
+    </template>
+    <dialog id="calibration-dialog" class="calibration-dialog" aria-labelledby="calibration-title">
+      <header class="page-header">
+        <h2 id="calibration-title">地面标定</h2>
+        <form method="dialog"><button type="submit" class="button">关闭</button></form>
+      </header>
+      <p class="calibration-guide">在两张图上配对至少四处桌脚接地点或墙根，尽量围住走动区域。保存后在当前浏览器生效。</p>
+      <div class="calibration-views">
+        <section>
+          <h3>监控画面</h3>
+          <div id="calibration-camera" class="calibration-surface camera-calibration">
+            <span id="calibration-placeholder">等待抓取画面</span>
+            <img id="calibration-image" alt="用于地面标定的监控画面">
+          </div>
+        </section>
+        <section>
+          <h3>办公室平面图</h3>
+          <div id="calibration-plan" class="calibration-surface plan-calibration">
+            <img src="/office-reference.png" alt="用于选取同一地面点的办公室平面图">
+          </div>
+        </section>
+      </div>
+      <p id="calibration-feedback" role="status">先点监控画面，再点平面图上的同一个地面点。</p>
+      <div class="view-controls calibration-actions">
+        <button id="calibration-request" class="button" type="button">抓取画面</button>
+        <button id="calibration-undo" class="button" type="button">撤销上一个点</button>
+        <button id="calibration-clear" class="button" type="button">清空选点</button>
+        <button id="calibration-check" class="button" type="button" aria-pressed="false" disabled>校验落点</button>
+        <button id="calibration-save" class="button" type="button" disabled>保存标定</button>
+      </div>
+    </dialog>
+  </body>
+</html>

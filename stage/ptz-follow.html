@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>大门入口球机追踪</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/stage.css">
+    <style>
+      .follow-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+      .follow-video { position: relative; aspect-ratio: 16 / 9; background: #0b1417; }
+      .follow-video canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .follow-body { padding: 14px 16px; }
+      .follow-target { display: grid; gap: 6px; margin-bottom: 12px; }
+      .follow-target select { min-width: 0; padding: 8px; border: 1px solid #40595a; border-radius: 7px; background: #1d2d30; color: inherit; }
+      .follow-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+      .follow-regions .button { justify-content: space-between; gap: 5px; white-space: normal; text-align: left; }
+      .follow-regions .button[aria-current="true"] { border-color: #74e2c7; color: #b0fae8; opacity: 1; }
+      .follow-region-count { flex: none; color: var(--muted); font-size: 11px; }
+      .follow-text { color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .follow-switch { gap: 9px; }
+      .follow-switch-track { position: relative; width: 32px; height: 18px; border-radius: 10px; background: #4d6467; }
+      .follow-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #eaf3f2; }
+      .follow-switch[aria-checked="true"] { border-color: #56877e; background: #234039; color: #b0fae8; }
+      .follow-switch[aria-checked="true"] .follow-switch-track { background: #397d6c; }
+      .follow-switch[aria-checked="true"] .follow-switch-track::after { transform: translateX(14px); }
+      .follow-plan { display: block; position: relative; width: 100%; border: 0; padding: 0; margin: 10px 0; background: #172428; }
+      .follow-plan img, .follow-plan canvas { display: block; width: 100%; }
+      .follow-plan:not(:disabled) { cursor: crosshair; }
+      .follow-mark { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border: 1px solid #0b2424; border-radius: 8px; background: #83f9d5; color: #0b2424; font: 700 10px/1 system-ui; pointer-events: none; }
+      .follow-mark[data-kind="pending"] { background: #ffdc8c; }
+      .follow-mark[data-kind="target"] { background: #7fc0ff; }
+      .follow-calibration summary { cursor: pointer; font-size: 14px; }
+      .follow-calibration p { margin-top: 8px; }
+      .follow-calibration .view-controls { margin-top: 8px; }
+      .follow-ptz-controls .button { touch-action: none; user-select: none; -webkit-user-select: none; }
+      .follow-ptz-controls .button[data-active="true"] { border-color: #74e2c7; background: #234039; color: #b0fae8; }
+      @media (max-width: 840px) { .follow-layout { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "/three/three.module.js", "three/addons/": "/addons/" } }
+    </script>
+    <script type="module" src="/ptz-follow.mjs"></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-header">
+        <h1>大门入口球机追踪</h1>
+        <div class="view-controls">
+          <a class="button" href="/stage/?mode=multi" target="_blank" rel="noopener">打开多机位动捕 ↗</a>
+          <button class="button follow-switch" id="follow-toggle" type="button" role="switch" aria-checked="false" aria-describedby="follow-feedback" disabled>
+            自动追踪 <span class="follow-switch-track" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+      <div class="follow-layout">
+        <section class="panel">
+          <header class="panel-header">
+            <h2>球机画面</h2>
+            <span id="follow-video-status" class="status" role="status">连接中</span>
+          </header>
+          <div class="follow-video">
+            <canvas id="follow-video" width="480" height="270" aria-label="大门入口球机实时画面"></canvas>
+            <div id="follow-video-message" class="scene-message">正在连接入口球机</div>
+          </div>
+        </section>
+        <section class="panel">
+          <header class="panel-header">
+            <h2>动捕目标</h2>
+            <span id="follow-source" class="status">等待动捕</span>
+          </header>
+          <div class="follow-body">
+            <label class="follow-target" for="follow-mode">
+              <span class="follow-text">追踪方式</span>
+              <select id="follow-mode">
+                <option value="regions">按机位切换</option>
+                <option value="person">按人员落点跟随</option>
+              </select>
+            </label>
+            <div id="follow-regions" class="follow-regions" aria-label="入口球机取景角度">
+            </div>
+            <label id="follow-person-picker" class="follow-target" for="follow-person" hidden>
+              <span class="follow-text">追踪人员</span>
+              <select id="follow-person" disabled><option value="">自动选择</option></select>
+            </label>
+            <p id="follow-feedback" class="follow-text" role="status">在同一浏览器中打开多机位动捕并开始检测。</p>
+          </div>
+          <details class="panel-controls follow-calibration" open>
+            <summary>手动云台和精调</summary>
+            <p class="follow-text">按住方向键或变焦键调整取景，松开停止。需要精调时，对准站在标定点的人胸口，在下图点选其落点，再记录当前角度。至少记录四个分散的点。</p>
+            <div class="view-controls follow-ptz-controls" role="group" aria-label="云台和变焦">
+              <button class="button" type="button" data-ptz="8" disabled>向左</button>
+              <button class="button" type="button" data-ptz="2" disabled>向右</button>
+              <button class="button" type="button" data-ptz="1" disabled>向上</button>
+              <button class="button" type="button" data-ptz="4" disabled>向下</button>
+              <button class="button" type="button" data-ptz="32" disabled>放大</button>
+              <button class="button" type="button" data-ptz="16" disabled>缩小</button>
+            </div>
+            <button id="follow-plan" class="follow-plan" type="button" aria-label="在办公室平面图上选取标定点" disabled>
+              <canvas id="follow-plan-view" hidden aria-hidden="true"></canvas>
+              <img id="follow-plan-fallback" src="/office-reference.png" alt="办公室参考平面图">
+              <span id="follow-marks" aria-hidden="true"></span>
+            </button>
+            <p id="follow-plan-status" class="follow-text" role="status">正在加载办公室模型</p>
+            <div class="view-controls">
+              <button class="button" id="follow-record" type="button" disabled>记录当前角度</button>
+              <button class="button" id="follow-undo" type="button" disabled>撤销上一点</button>
+            </div>
+            <p id="follow-calibration" class="follow-text" role="status">按人员追视需标定四处地面点</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

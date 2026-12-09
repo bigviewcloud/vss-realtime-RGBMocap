@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>实时骨骼动捕</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="importmap">
+      { "imports": { "three": "/three/three.module.js", "three/addons/": "/addons/" } }
+    </script>
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <header class="page-header">
+        <h1>VSS 实时骨骼动捕</h1>
+        <div class="camera-controls">
+          <label for="camera-select">监控设备
+            <select id="camera-select" disabled>
+              <option value="">正在读取设备</option>
+            </select>
+          </label>
+          <button id="refresh-cameras" type="button" class="secondary">刷新列表</button>
+          <button id="toggle" type="button" class="primary" disabled>开始检测</button>
+          <a id="stage-link" class="secondary stage-link" target="_blank" rel="noopener">三维角色预览 ↗</a>
+        </div>
+      </header>
+      <p id="camera-list-error" class="catalog-error" role="status" hidden></p>
+      <div class="monitor-layout">
+        <section class="panel video-panel" aria-labelledby="camera-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="camera-title">监控画面</h2>
+              <p id="video-format">VSS 主码流</p>
+            </div>
+            <span id="camera-status" class="status" role="status">待连接</span>
+          </div>
+          <div id="view" class="viewport" data-live="false">
+            <canvas id="video" width="1080" height="810" aria-label="监控实时画面"></canvas>
+            <canvas id="overlay" width="1080" height="810" aria-hidden="true"></canvas>
+            <div id="video-message" class="video-message">开始检测后显示监控画面</div>
+          </div>
+          <footer class="video-footer">
+            <span>视频帧 <strong id="video-frames">0</strong></span>
+            <span>画面 <strong id="video-rate">—</strong> fps</span>
+            <label class="overlay-toggle"><input id="show-overlay" type="checkbox" checked> 显示骨骼</label>
+          </footer>
+        </section>
+
+        <section class="panel pose-panel" aria-labelledby="pose-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="pose-title">3D 关节点</h2>
+              <p>各自的髋部中心为原点 · 米</p>
+            </div>
+            <span id="pose-status" class="status" role="status">待启动</span>
+          </div>
+          <div id="people" class="person-list" role="group" aria-label="选择骨骼预览对象" hidden></div>
+          <div class="body-preview">
+            <canvas id="body" width="384" height="300" aria-label="髋部相对坐标的骨骼预览"></canvas>
+            <div id="pose-message" class="pose-message">检测到人体后显示骨骼</div>
+          </div>
+          <dl class="metrics">
+            <div><dt>已推理帧</dt><dd id="inference-frames">0</dd></div>
+            <div><dt>有效骨骼帧</dt><dd id="pose-frames">0</dd></div>
+            <div><dt>单帧推理</dt><dd id="inference-time">—</dd></div>
+            <div><dt>可见关节</dt><dd id="joint-count">—</dd></div>
+          </dl>
+          <div class="pose-footer">
+            <span id="engine">MediaPipe Pose Landmarker</span>
+            <button id="download" type="button" class="secondary" disabled>下载本帧 JSON</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
