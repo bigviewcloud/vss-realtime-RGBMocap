@@ -8,7 +8,7 @@
 
 ## What VSS provides
 
-![BigView VSS product overview showing video preview, resource management, multi-protocol ingest, and API access](docs/images/vss-product-introduction.png)
+![BigView VSS product overview showing video preview, resource management, multi-protocol ingest, and API access](docs/images/en/vss-product-introduction.png)
 
 The product screenshot shows video preview and resource management in VSS, alongside its support for multiple ingest protocols, playback, distribution, and API access. The motion capture demo uses the device catalog and live streaming API to turn video from existing cameras into skeletons and animated 3D characters.
 
