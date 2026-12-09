@@ -95,8 +95,8 @@ P50 是中位耗时，P95 表示九成五的样本在该耗时内完成。表中
 推荐使用 Node.js 22 及以上和支持 WebGL 的 Chromium 浏览器。
 
 ```bash
-git clone https://github.com/bigviewcloud/vss-realtime-mocap.git
-cd vss-realtime-mocap
+git clone https://github.com/bigviewcloud/vss-realtime-RGBMocap.git
+cd vss-realtime-RGBMocap
 npm ci
 npm start
 ```

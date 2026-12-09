@@ -95,8 +95,8 @@ P50 is the median, and 95% of frames completed inference within the P95 time. Th
 Use Node.js 22 or later and a Chromium-based browser with WebGL support.
 
 ```bash
-git clone https://github.com/bigviewcloud/vss-realtime-mocap.git
-cd vss-realtime-mocap
+git clone https://github.com/bigviewcloud/vss-realtime-RGBMocap.git
+cd vss-realtime-RGBMocap
 npm ci
 npm start
 ```
