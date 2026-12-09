@@ -6,7 +6,7 @@
 
 ## VSS 提供什么
 
-![大视景 VSS 产品介绍，左侧展示视频预览和资源管理，右侧介绍多协议接入、统一管理与开放 API](docs/images/vss-product-overview.png)
+![大视景 VSS 产品介绍，左侧展示视频预览和资源管理，右侧介绍多协议接入、统一管理与开放 API](docs/images/vss-product-introduction.png)
 
 截图展示了 VSS 的视频预览和资源管理界面，以及多协议接入、统一管理、播放分发与 API 调用能力。动捕 Demo 通过 VSS 的设备目录和实时取流接口复用已有摄像头，在浏览器里生成多人骨骼并驱动三维角色。
 
