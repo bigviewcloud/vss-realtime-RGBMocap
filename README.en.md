@@ -23,29 +23,29 @@ VSS provides video and camera control. The browser decodes frames, estimates pos
 
 ## Features and screenshots
 
-These screenshots use the virtual office and sample characters included in the repository. The [performance benchmarks](#performance-benchmarks) use live VSS streams.
+These screenshots show the sample office and characters with the interface labels translated into English. The Chinese names in parentheses match the controls in the running demo. Live VSS throughput is measured separately. [Performance benchmarks](#performance-benchmarks)
 
 ### 1. Extract skeleton data from live video
 
-![Single-camera view showing skeleton overlays for three people, the selected person's 33 landmarks, and JSON export](docs/images/pose-landmarks.png)
+![Single-camera view showing skeleton overlays for three people, the selected person's 33 landmarks, and JSON export](docs/images/en/pose-landmarks.png)
 
 The video shows a skeleton and an ID for each detected person. Select a person to inspect their 3D pose, visible joints, and inference status. A single-frame JSON export includes image landmarks, hip-centered 3D landmarks, and landmark confidence values for each person. Use it to drive a rig, analyze movement, or feed another application.
 
 ### 2. Track people across cameras in one 3D scene
 
-![Four sample camera feeds and the 3D office share IDs for the three tracked characters](docs/images/office-multi-camera.png)
+![Four sample camera feeds and the 3D office share IDs for the three tracked characters](docs/images/en/office-multi-camera.png)
 
 The camera feeds show skeletons from each viewpoint while the office model shows each person's position and pose. People 1 and 2 appear in multiple feeds, with one character each in the 3D scene. The scene, video overlays, and people list share session-scoped IDs, so you can match a character to the corresponding video. Select a person to focus on their character. The scene can hold the last known position through brief occlusions.
 
 ### 3. Calibrate video positions against the floor plan
 
-![Floor calibration with numbered point pairs and a yellow pin marking a validation point](docs/images/floor-calibration.png)
+![Floor calibration with numbered point pairs and yellow markers for the validation and projected points](docs/images/en/floor-calibration.png)
 
 Match at least four ground points between a camera image and the floor plan. Spread the points around the area where people move. Use **Verify Ground Position** (校验落点) to compare a projected point with its known location on the plan using a point you kept out of the fit. When both feet have valid landmarks, the demo projects them onto the floor and uses their midpoint. It combines those measurements across cameras. Turn off **Require Valid Foot Landmarks** (要求有效脚点) to preview poses when ground positions are unavailable. The scene labels those positions as previews.
 
 ### 4. Aim an entrance PTZ camera at activity or follow a person
 
-![Simulated PTZ view and pan, tilt, and zoom readouts beside the tracked person's marker on the floor plan](docs/images/entrance-ptz-follow.png)
+![Simulated PTZ view and pan, tilt, and zoom readouts beside the tracked person's marker on the floor plan](docs/images/en/entrance-ptz-follow.png)
 
 Start detection on the multi-camera page, then open **Entrance PTZ Tracking** (入口球机追踪). The sample includes a simulated PTZ camera, four angle presets, and a preconfigured calibration.
 
