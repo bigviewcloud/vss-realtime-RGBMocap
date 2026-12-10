@@ -1,6 +1,6 @@
 # BigView VSS Real-Time RGB MoCap and 3D Integration Demo
 
-[简体中文](README.md) · **English**
+[简体中文](README.md) · **English** · [Gitee repository](https://gitee.com/bigviewcloud-open/vss-realtime-RGBMocap)
 
 **RGB motion capture (RGB MoCap)** estimates human movement from ordinary color video. This demo pulls live video from **BigView VSS** (Video Streaming Service) and runs **MediaPipe Pose Landmarker Full** in the browser to estimate 33 body landmarks per detected person. You can view multiple skeletons, export 3D landmarks, drive characters in a 3D office, and steer an entrance PTZ camera toward activity or a selected person.
 

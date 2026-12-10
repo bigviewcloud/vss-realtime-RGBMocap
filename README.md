@@ -1,6 +1,6 @@
 # 大视景 VSS 实时 RGB MoCap 与三维联动 Demo
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md) · [Gitee 仓库](https://gitee.com/bigviewcloud-open/vss-realtime-RGBMocap)
 
 **RGB MoCap（RGB 视频动捕）**用普通彩色视频估算人体动作。本 Demo 通过 **大视景 VSS 视频流服务** 获取实时视频，在浏览器里运行 **MediaPipe Pose Landmarker Full**，为检测到的每个人输出 33 个身体关节点。可以查看多人骨骼、导出 3D 关节点、在办公室模型里实时驱动角色，也可以让入口球机转向活动区域或跟随指定人员。适合在现有监控系统上验证数字孪生和视频 AI 场景。
 
